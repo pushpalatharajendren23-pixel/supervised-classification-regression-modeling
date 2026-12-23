@@ -1,0 +1,91 @@
+
+# Supervised Classification Modeling & Tuning
+
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.svm import SVC
+from sklearn.metrics import accuracy_score, classification_report
+
+# 1. Load dataset
+data = load_breast_cancer()
+X = data.data
+y = data.target
+
+print("Dataset Loaded Successfully")
+
+# 2. Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 3. Create four models
+models = {
+    "Logistic Regression": make_pipeline(
+        StandardScaler(), LogisticRegression(max_iter=3000)
+    ),
+    "Decision Tree": DecisionTreeClassifier(random_state=42),
+    "Random Forest": RandomForestClassifier(random_state=42),
+    "SVM": make_pipeline(
+        StandardScaler(), SVC()
+    )
+}
+
+# 4. Hyperparameter tuning
+parameters = {
+    "Logistic Regression": {
+        "logisticregression__C": [0.1, 1, 10]
+    },
+    "Decision Tree": {
+        "max_depth": [3, 5, 10]
+    },
+    "Random Forest": {
+        "n_estimators": [50, 100],
+        "max_depth": [5, 10]
+    },
+    "SVM": {
+        "svc__C": [0.1, 1, 10]
+    }
+}
+
+best_score = 0
+best_model = None
+
+# 5. Train and compare models
+for name, model in models.items():
+
+    search = GridSearchCV(
+        model, parameters[name], cv=5, scoring="accuracy"
+    )
+
+    search.fit(X_train, y_train)
+
+    prediction = search.predict(X_test)
+    accuracy = accuracy_score(y_test, prediction)
+
+    print("\nModel:", name)
+    print("Best Parameters:", search.best_params_)
+    print("Accuracy:", round(accuracy * 100, 2), "%")
+
+    if accuracy > best_score:
+        best_score = accuracy
+        best_model = search.best_estimator_
+
+# 6. Best model result
+print("\nBEST MODEL")
+print(best_model)
+
+print("\nBEST MODEL ACCURACY:", round(best_score * 100, 2), "%")
+
+# 7. Classification report
+final_prediction = best_model.predict(X_test)
+
+print("\nCLASSIFICATION REPORT")
+print(classification_report(y_test, final_prediction))
+
+print("\nPROJECT COMPLETED SUCCESSFULLY!")
+
